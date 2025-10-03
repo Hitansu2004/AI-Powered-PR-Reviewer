@@ -1,0 +1,291 @@
+AI-POWERED PULL REQUEST REVIEW SYSTEM
+=====================================
+GITLAB SETUP AND CONFIGURATION GUIDE
+=====================================
+
+🔧 STEP-BY-STEP GITLAB SETUP PROCESS
+
+This guide provides complete instructions for setting up GitLab integration with the AI-powered PR review system.
+
+📋 PREREQUISITES
+
+Before starting, ensure you have:
+• GitLab account with project access
+• Administrative permissions for the target GitLab project
+• Basic understanding of GitLab interface
+• Access to GitLab project settings
+
+🔑 STEP 1: CREATE GITLAB PERSONAL ACCESS TOKEN
+
+1.1 LOGIN TO GITLAB
+   • Open your GitLab instance (e.g., https://gitlab.mynisum.com)
+   • Login with your credentials
+   • Navigate to your profile
+
+1.2 ACCESS TOKEN SETTINGS
+   • Click on your profile picture (top right corner)
+   • Select "Edit Profile" or "Settings"
+   • In the left sidebar, click "Access Tokens"
+
+1.3 CREATE NEW TOKEN
+   • Token Name: "PR-Review-System-Token"
+   • Expiration Date: Set to 1 year from now (or as per company policy)
+   • Select Scopes (IMPORTANT - check ALL of these):
+     ☑️ api (Complete read/write access to the API)
+     ☑️ read_api (Read access to the API)
+     ☑️ read_repository (Read access to repositories)
+     ☑️ write_repository (Write access to repositories)
+     ☑️ read_user (Read user information)
+
+1.4 GENERATE AND SAVE TOKEN
+   • Click "Create personal access token"
+   • IMPORTANT: Copy the token immediately and save it securely
+   • Token format: glpat-xxxxxxxxxxxxxxxxxxxx
+   • ⚠️ WARNING: This token will only be shown once!
+
+🛠️ STEP 2: CONFIGURE TOKEN IN APPLICATION
+
+2.1 LOCATE APPLICATION.PROPERTIES FILE
+   • Navigate to: src/main/resources/application.properties
+   • Open the file in your IDE or text editor
+
+2.2 UPDATE GITLAB CONFIGURATION
+   Find this section and update with your information:
+
+   ```properties
+   # GitLab Configuration
+   gitlab.token=YOUR_ACTUAL_TOKEN_HERE
+   gitlab.api-url=https://your-gitlab-instance.com/api/v4
+   gitlab.project-url=https://your-gitlab-instance.com/your-username/your-project
+   ```
+
+   EXAMPLE:
+   ```properties
+   gitlab.token=YOUR_ACTUAL_GITLAB_TOKEN_HERE
+   gitlab.api-url=https://gitlab.mynisum.com/api/v4
+   gitlab.project-url=https://gitlab.mynisum.com/hparichha/prreviewtest
+   ```
+
+2.3 VERIFY CONFIGURATION
+   • Save the file
+   • Restart your application
+   • Check logs for successful GitLab connection
+
+🌐 STEP 3: SETUP PUBLIC WEBHOOK ENDPOINT
+
+3.1 DEVELOPMENT SETUP (USING NGROK)
+
+   INSTALL NGROK:
+   • Download ngrok from https://ngrok.com/
+   • Extract to a folder on your system
+   • Sign up for free ngrok account
+   • Get your auth token from ngrok dashboard
+
+   SETUP NGROK:
+   • Open command prompt/terminal
+   • Navigate to ngrok folder
+   • Run: ngrok authtoken YOUR_NGROK_AUTH_TOKEN
+   • Start tunnel: ngrok http 8081
+   • Copy the HTTPS URL (e.g., https://abc123.ngrok.io)
+
+3.2 PRODUCTION SETUP OPTIONS
+
+   OPTION A: CLOUD HOSTING
+   • Deploy application to AWS/Azure/GCP
+   • Get public IP or domain name
+   • Ensure HTTPS is configured
+   • Note the webhook URL: https://your-domain.com/webhook/gitlab
+
+   OPTION B: COMPANY SERVER
+   • Deploy on company infrastructure
+   • Configure firewall for external access
+   • Setup reverse proxy if needed
+   • Get public endpoint URL
+
+🔗 STEP 4: CONFIGURE GITLAB WEBHOOKS
+
+4.1 ACCESS PROJECT WEBHOOKS
+   • Navigate to your GitLab project
+   • Go to Settings → Webhooks (in left sidebar)
+   • Click "Add new webhook"
+
+4.2 WEBHOOK CONFIGURATION
+   Fill in the following details:
+
+   URL: [Your public endpoint]/webhook/gitlab
+   Examples:
+   • Development: https://abc123.ngrok.io/webhook/gitlab
+   • Production: https://your-server.com/webhook/gitlab
+
+   SECRET TOKEN: pr_review_secret_12345
+   (This should match webhook.secret in application.properties)
+
+   TRIGGER EVENTS (Select these):
+   ☑️ Merge request events
+   ☑️ Push events (optional)
+
+   LEAVE UNCHECKED:
+   ☐ Push events
+   ☐ Tag push events
+   ☐ Comments
+   ☐ Issues events
+   ☐ Job events
+   ☐ Pipeline events
+   ☐ Wiki page events
+   ☐ Deployment events
+   ☐ Feature flag events
+   ☐ Releases events
+
+4.3 SSL VERIFICATION
+   • ☑️ Enable SSL verification (for production)
+   • ☐ Disable for development with ngrok
+
+4.4 TEST WEBHOOK
+   • Click "Add webhook"
+   • Webhook should appear in the list
+   • Click "Test" → "Merge requests events"
+   • Check your application logs for webhook receipt
+
+🧪 STEP 5: TESTING THE INTEGRATION
+
+5.1 CREATE TEST MERGE REQUEST
+   • Create a new branch in your GitLab project
+   • Make a simple code change (add a comment or modify a file)
+   • Commit and push the changes
+   • Create a merge request
+
+5.2 VERIFY WEBHOOK TRIGGER
+   Check your application logs for:
+   ```
+   🔍 Starting merge request analysis...
+   📋 Processing MR #XX - Your MR Title
+   🔗 Calling GEMINI AI service... (or fallback message)
+   🤖 Posting AI review comments for MR #XX
+   ✅ Analysis complete!
+   ```
+
+5.3 CHECK GITLAB COMMENTS
+   • Go back to your merge request in GitLab
+   • Look for automated comments from the system
+   • Comments should appear within 1-2 minutes
+
+5.4 TROUBLESHOOTING CHECKLIST
+   If webhook doesn't work:
+   ☑️ Verify webhook URL is accessible (test in browser)
+   ☑️ Check GitLab webhook delivery logs
+   ☑️ Verify secret token matches
+   ☑️ Ensure merge request events are enabled
+   ☑️ Check application logs for errors
+
+🔐 STEP 6: SECURITY CONFIGURATION
+
+6.1 WEBHOOK SECURITY
+   • Use HTTPS endpoints in production
+   • Keep secret tokens confidential
+   • Regularly rotate access tokens
+   • Monitor webhook delivery logs
+
+6.2 ACCESS TOKEN SECURITY
+   • Store tokens in environment variables for production
+   • Never commit tokens to version control
+   • Set appropriate expiration dates
+   • Use minimum required scopes
+
+6.3 ENVIRONMENT VARIABLES (PRODUCTION)
+   Instead of hardcoding in application.properties:
+   ```bash
+   export GITLAB_TOKEN=your_actual_token
+   export WEBHOOK_SECRET=your_secret_here
+   ```
+
+📊 STEP 7: MONITORING AND MAINTENANCE
+
+7.1 WEBHOOK DELIVERY MONITORING
+   • GitLab → Project Settings → Webhooks
+   • Click on your webhook
+   • View "Recent Deliveries" tab
+   • Monitor success/failure rates
+
+7.2 APPLICATION HEALTH MONITORING
+   • Check application logs regularly
+   • Monitor webhook response times
+   • Track AI API usage and costs
+   • Monitor system resource usage
+
+7.3 REGULAR MAINTENANCE TASKS
+   • Monthly: Review webhook delivery logs
+   • Quarterly: Rotate access tokens
+   • As needed: Update webhook URLs
+   • Monitor: AI API costs and usage
+
+🎯 STEP 8: GITLAB WEBHOOK CONFIGURATION VERIFICATION
+
+8.1 WEBHOOK PAYLOAD TESTING
+   Use this curl command to test webhook manually:
+   ```bash
+   curl -X POST https://your-endpoint/webhook/gitlab \
+     -H "Content-Type: application/json" \
+     -H "X-Gitlab-Token: pr_review_secret_12345" \
+     -d '{"object_kind":"merge_request","object_attributes":{"iid":1,"title":"Test MR"}}'
+   ```
+
+8.2 EXPECTED RESPONSE
+   • Status Code: 200 OK
+   • Response body: Success message
+   • Check application logs for processing
+
+🚀 STEP 9: PRODUCTION DEPLOYMENT CHECKLIST
+
+Before going live:
+☑️ GitLab personal access token created and configured
+☑️ Webhook endpoint publicly accessible
+☑️ Webhook configured in GitLab project
+☑️ SSL certificates installed (for production)
+☑️ Secret tokens configured and secured
+☑️ Test merge request created and processed successfully
+☑️ Application logs show successful webhook processing
+☑️ AI comments appear in GitLab merge request
+☑️ Monitoring and alerting configured
+☑️ Documentation updated with production URLs
+
+🆘 TROUBLESHOOTING COMMON ISSUES
+
+ISSUE 1: Webhook not triggering
+• Check webhook URL accessibility
+• Verify merge request events are enabled
+• Check GitLab webhook delivery logs
+• Ensure secret token matches
+
+ISSUE 2: Authentication errors
+• Verify GitLab token has correct scopes
+• Check token expiration date
+• Ensure token is correctly configured in application
+
+ISSUE 3: Comments not posting
+• Verify GitLab API permissions
+• Check application logs for API errors
+• Ensure network connectivity to GitLab
+
+ISSUE 4: SSL certificate errors
+• Use proper SSL certificates for production
+• Disable SSL verification for development only
+• Check certificate validity and chain
+
+📞 SUPPORT AND RESOURCES
+
+GITLAB DOCUMENTATION:
+• Webhooks: https://docs.gitlab.com/ee/user/project/integrations/webhooks.html
+• Personal Access Tokens: https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html
+• API Documentation: https://docs.gitlab.com/ee/api/
+
+NGROK DOCUMENTATION:
+• Getting Started: https://ngrok.com/docs/getting-started
+• Authentication: https://ngrok.com/docs/secure-tunnels
+
+PROJECT SUPPORT:
+• Check application logs in logs/pr-reviewer.log
+• Review configuration in application.properties
+• Test individual components using provided test endpoints
+
+This setup guide ensures a smooth integration between GitLab and the AI-powered PR review system, enabling automated code analysis and feedback for all merge requests.
+
